@@ -1,0 +1,16 @@
+[project]
+name = "release-pipeline"
+description = "CLI-инструмент для упаковки и публикации релизов: проверка файлов, версионирование, pre-commit, GitHub Release."
+stack = ["Python 3.15", "Typer", "pre-commit", "gitleaks", "GitHub CLI"]
+features = [
+  "Проверка обязательных файлов (README, TESTING, LICENSE, .gitignore)",
+  "Автоподъём версии по SemVer",
+  "Генерация Changelog",
+  "pre-commit + gitleaks",
+  "Публикация релиза через gh",
+]
+install = [
+  "pip install -e .",
+  "pre-commit install",
+  "gh auth login",
+]

@@ -1,18 +1,46 @@
 from pathlib import Path
 import re
 import subprocess
+import tomllib
 import typer
 
 app = typer.Typer(help="Упаковка и публикация релиза")
 
 REQUIRED_FILES = ["README.md", "TESTING.md", "LICENSE", ".gitignore"]
 
-TEMPLATES = {
-    "README.md": "# Проект\n\n## Установка и запуск\n\n```bash\npip install -r requirements.txt\n```\n\n## Changelog\n\n",
-    "TESTING.md": "# Testing Notes\n\n**Версия:** 1.0.0  \n**Дата:** 2026-12-21\n\n## Что проверялось\n- [ ] ...\n",
-    "LICENSE": "MIT License\n\nCopyright (c) 2026 Fast Travel\n\nPermission is hereby granted, free of charge...\n",
-    ".gitignore": "__pycache__/\n*.py[cod]\n*.sqlite3\ndb.sqlite3\nmedia/\nstaticfiles/\n.env\n*.log\n",
-}
+LICENSE_TEXT = """MIT License
+
+Copyright (c) 2026 Fast Travel
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+"""
+
+GITIGNORE_TEXT = """__pycache__/
+*.py[cod]
+*.sqlite3
+db.sqlite3
+media/
+staticfiles/
+.env
+*.log
+*.egg-info/
+"""
 
 VERSION_PATTERNS = [
     r"__version__\s*=\s*['\"]([^'\"]+)['\"]",
@@ -33,6 +61,15 @@ VERSION_FILES = [
 def run(cmd: list[str], check: bool = True) -> subprocess.CompletedProcess:
     typer.echo(f"$ {' '.join(cmd)}")
     return subprocess.run(cmd, check=check)
+
+
+def load_meta(root: Path) -> dict:
+    path = root / "release.toml"
+    if not path.exists():
+        typer.secho("Нет release.toml", fg=typer.colors.RED)
+        raise typer.Exit(1)
+    with path.open("rb") as f:
+        return tomllib.load(f)
 
 
 def find_version(root: Path) -> tuple[str | None, Path | None]:
@@ -63,10 +100,51 @@ def write_version(path: Path, old: str, new: str) -> None:
     path.write_text(text, encoding="utf-8")
 
 
+def render_readme(meta: dict, version: str, changelog: str) -> str:
+    p = meta.get("project", {})
+    stack = "\n".join(f"- {s}" for s in p.get("stack", []))
+    features = "\n".join(f"- {f}" for f in p.get("features", []))
+    install = "\n".join(p.get("install", []))
+    return f"""# {p.get('name', 'Проект')}
+
+{p.get('description', '')}
+
+## Стек
+
+{stack}
+
+## Функционал
+
+{features}
+
+## Установка и запуск
+
+```bash
+{install}
+
+{changelog}
+
+## Лицензия
+
+MIT — см. [LICENSE](./LICENSE). Подробности тестирования — в [TESTING.md](./TESTING.md).
+"""
+
+
+def render_testing(meta: dict, version: str) -> str:
+    p = meta.get("project", {})
+    features = "\n".join(f"- [ ] {f}" for f in p.get("features", []))
+    return f"""# Testing Notes — {p.get('name', 'Проект')}
+
+**Версия:** {version}
+**Дата:** 2026-12-21
+
+## Что проверялось
+
+{features}
+"""
+
 @app.command()
-def check(
-    root: Path = typer.Option(Path("."), "--root", "-r"),
-):
+def check(root: Path = typer.Option(Path("."), "--root", "-r")):
     """Только проверка (без изменений) — для pre-commit."""
     errors = []
     for name in REQUIRED_FILES:
@@ -74,7 +152,7 @@ def check(
             errors.append(f"Нет обязательного файла: {name}")
     version, _ = find_version(root)
     if not version:
-        errors.append("Не найдена версия (__version__, manifest.json, @version)")
+        errors.append("Не найдена версия")
     if errors:
         typer.secho("❌ Проверка не пройдена:", fg=typer.colors.RED, bold=True)
         for e in errors:
@@ -91,66 +169,44 @@ def pack(
     note: str = typer.Option("", "--note", "-n"),
     commit: bool = typer.Option(True, "--commit/--no-commit"),
 ):
-    """Упаковать проект: файлы, версия, Changelog, коммит."""
-    created = []
-    for name in REQUIRED_FILES:
-        p = root / name
-        if not p.exists():
-            p.write_text(TEMPLATES[name], encoding="utf-8")
-            created.append(name)
-
+    """Упаковать: сгенерировать документы, поднять версию, закоммитить."""
+    meta = load_meta(root)
     old, vpath = find_version(root)
-    if version:
-        new = version
-    elif old:
-        new = bump(old, bump_part)
-    else:
-        new = "1.0.0"
+    new = version or (bump(old, bump_part) if old else "1.0.0")
 
     if vpath and old and new != old:
         write_version(vpath, old, new)
-    elif vpath and not old:
-        vpath.write_text(f'__version__ = "{new}"\n', encoding="utf-8")
 
-    readme = root / "README.md"
-    if readme.exists() and note:
-        text = readme.read_text(encoding="utf-8")
-        block = f"\n### [{new}] — 2026-12-21\n- {note}\n"
-        if "## Changelog" in text:
-            text = text.replace("## Changelog\n", "## Changelog\n" + block, 1)
-        else:
-            text += "\n## Changelog\n" + block
-        readme.write_text(text, encoding="utf-8")
+    changelog_path = root / "CHANGELOG.md"
+    changelog = changelog_path.read_text(encoding="utf-8") if changelog_path.exists() else ""
+    if note:
+        changelog = f"### [{new}] — 2026-12-21\n- {note}\n\n" + changelog
+        changelog_path.write_text(changelog, encoding="utf-8")
+
+    (root / "README.md").write_text(render_readme(meta, new, changelog), encoding="utf-8")
+    (root / "TESTING.md").write_text(render_testing(meta, new), encoding="utf-8")
+    if not (root / "LICENSE").exists():
+        (root / "LICENSE").write_text(LICENSE_TEXT, encoding="utf-8")
+    if not (root / ".gitignore").exists():
+        (root / ".gitignore").write_text(GITIGNORE_TEXT, encoding="utf-8")
 
     typer.secho(f"Версия: {new}", fg=typer.colors.GREEN, bold=True)
-    if created:
-        typer.secho(f"Созданы файлы: {', '.join(created)}", fg=typer.colors.YELLOW)
-
     if commit:
         run(["git", "add", "."])
         run(["git", "commit", "-m", f"chore(release): v{new}"], check=False)
-
     typer.secho("Готово. Теперь: release ship", fg=typer.colors.CYAN, bold=True)
 
-
 @app.command()
-def ship(
-    root: Path = typer.Option(Path("."), "--root", "-r"),
-    tag: bool = typer.Option(True, "--tag/--no-tag"),
-):
+def ship(root: Path = typer.Option(Path("."), "--root", "-r")):
     """Опубликовать: git push + GitHub Release."""
     version, _ = find_version(root)
     if not version:
-        typer.secho("Версия не найдена. Сначала release pack.", fg=typer.colors.RED)
+        typer.secho("Версия не найдена. Сначала pack.", fg=typer.colors.RED)
         raise typer.Exit(1)
-
     run(["git", "push", "origin", "HEAD"])
-
-    if tag:
-        tag_name = f"v{version}"
-        run(["gh", "release", "create", tag_name, "--title", f"{tag_name}", "--generate-notes"], check=False)
-
-    typer.secho(f"Опубликовано: v{version}", fg=typer.colors.GREEN, bold=True)
+    tag_name = f"v{version}"
+    run(["gh", "release", "create", tag_name, "--title", tag_name, "--generate-notes"], check=False)
+    typer.secho(f"Опубликовано: {tag_name}", fg=typer.colors.GREEN, bold=True)
 
 
 if __name__ == "__main__":
