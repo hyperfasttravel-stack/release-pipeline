@@ -24,6 +24,12 @@ CLI-инструмент для упаковки и публикации рел�
 pip install -e .
 pre-commit install
 gh auth login
+```
+
+## Changelog
+
+### [1.0.4] — 2026-12-21
+- fix: markdown blocks and full LICENSE
 
 ### [1.0.3] — 2026-12-21
 - Полный LICENSE и правки Markdown
@@ -34,4 +40,4 @@ gh auth login
 
 ## Лицензия
 
-MIT — см. [LICENSE](./LICENSE). Подробности тестирования — в [TESTING.md](./TESTING.md).
+MIT — см. [LICENSE](./LICENSE). Подробности — в [TESTING.md](./TESTING.md).

@@ -105,44 +105,26 @@ def render_readme(meta: dict, version: str, changelog: str) -> str:
     stack = "\n".join(f"- {s}" for s in p.get("stack", []))
     features = "\n".join(f"- {f}" for f in p.get("features", []))
     install = "\n".join(p.get("install", []))
-    return f"""# {p.get('name', 'Проект')}
-
-{p.get('description', '')}
-
-## Стек
-
-{stack}
-
-## Функционал
-
-{features}
-
-## Установка и запуск
-
-```bash
-{install}
-
-{changelog}
-
-## Лицензия
-
-MIT — см. [LICENSE](./LICENSE). Подробности тестирования — в [TESTING.md](./TESTING.md).
-"""
+    return (
+        f"# {p.get('name', 'Проект')}\n\n"
+        f"{p.get('description', '')}\n\n"
+        f"## Стек\n\n{stack}\n\n"
+        f"## Функционал\n\n{features}\n\n"
+        f"## Установка и запуск\n\n```bash\n{install}\n```\n\n"
+        f"## Changelog\n\n{changelog}\n\n"
+        f"## Лицензия\n\nMIT — см. [LICENSE](./LICENSE). Подробности — в [TESTING.md](./TESTING.md).\n"
+    )
 
 
 def render_testing(meta: dict, version: str) -> str:
     p = meta.get("project", {})
     features = "\n".join(f"- [ ] {f}" for f in p.get("features", []))
-    return f"""# Testing Notes — {p.get('name', 'Проект')}
-
-```python
-**Версия:** {version}
-**Дата:** 2026-12-21
-
-## Что проверялось
-
-{features}
-"""
+    return (
+        f"# Testing Notes — {p.get('name', 'Проект')}\n\n"
+        f"**Версия:** {version}  \n"
+        f"**Дата:** 2026-12-21\n\n"
+        f"## Что проверялось\n\n{features}\n"
+    )
 
 @app.command()
 def check(root: Path = typer.Option(Path("."), "--root", "-r")):
@@ -184,18 +166,17 @@ def pack(
         changelog = f"### [{new}] — 2026-12-21\n- {note}\n\n" + changelog
         changelog_path.write_text(changelog, encoding="utf-8")
 
+    (root / "LICENSE").write_text(LICENSE_TEXT, encoding="utf-8")
+    (root / ".gitignore").write_text(GITIGNORE_TEXT, encoding="utf-8")
     (root / "README.md").write_text(render_readme(meta, new, changelog), encoding="utf-8")
     (root / "TESTING.md").write_text(render_testing(meta, new), encoding="utf-8")
-    if not (root / "LICENSE").exists():
-        (root / "LICENSE").write_text(LICENSE_TEXT, encoding="utf-8")
-    if not (root / ".gitignore").exists():
-        (root / ".gitignore").write_text(GITIGNORE_TEXT, encoding="utf-8")
 
     typer.secho(f"Версия: {new}", fg=typer.colors.GREEN, bold=True)
     if commit:
         run(["git", "add", "."])
         run(["git", "commit", "-m", f"chore(release): v{new}"], check=False)
     typer.secho("Готово. Теперь: release ship", fg=typer.colors.CYAN, bold=True)
+
 
 @app.command()
 def ship(root: Path = typer.Option(Path("."), "--root", "-r")):

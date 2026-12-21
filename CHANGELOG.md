@@ -1,3 +1,6 @@
+### [1.0.4] — 2026-12-21
+- fix: markdown blocks and full LICENSE
+
 ### [1.0.3] — 2026-12-21
 - Полный LICENSE и правки Markdown
 
