@@ -135,6 +135,7 @@ def render_testing(meta: dict, version: str) -> str:
     features = "\n".join(f"- [ ] {f}" for f in p.get("features", []))
     return f"""# Testing Notes — {p.get('name', 'Проект')}
 
+```python
 **Версия:** {version}
 **Дата:** 2026-12-21
 

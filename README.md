@@ -25,9 +25,11 @@ pip install -e .
 pre-commit install
 gh auth login
 
+### [1.0.3] — 2026-12-21
+- Полный LICENSE и правки Markdown
+
 ### [1.0.2] — 2026-12-21
 - Первый автоматический релиз
-
 
 
 ## Лицензия
