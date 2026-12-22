@@ -26,7 +26,18 @@ pre-commit install
 gh auth login
 ```
 
+## Использование
+
+```bash
+release-pipeline check .
+release-pipeline pack . --note "Что изменилось"
+release-pipeline ship .
+```
+
 ## Changelog
+
+### [1.1.0] — 2026-12-21
+- tests, CI, README examples
 
 ### [1.0.4] — 2026-12-21
 - fix: markdown blocks and full LICENSE

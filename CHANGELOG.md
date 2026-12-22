@@ -1,3 +1,6 @@
+### [1.1.0] — 2026-12-21
+- tests, CI, README examples
+
 ### [1.0.4] — 2026-12-21
 - fix: markdown blocks and full LICENSE
 
