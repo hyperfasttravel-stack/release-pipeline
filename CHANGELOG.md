@@ -1,3 +1,6 @@
+### [1.1.1] — 2026-12-21
+- docs: badges, CHANGELOG link, all checks
+
 ### [1.1.0] — 2026-12-21
 - tests, CI, README examples
 

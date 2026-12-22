@@ -106,13 +106,14 @@ def render_readme(meta: dict, version: str, changelog: str) -> str:
     features = "\n".join(f"- {f}" for f in p.get("features", []))
     install = "\n".join(p.get("install", []))
     return (
+        f"![Tests](https://github.com/hyperfasttravel-stack/release-pipeline/actions/workflows/tests.yml/badge.svg)\n\n"
         f"# {p.get('name', 'Проект')}\n\n"
         f"{p.get('description', '')}\n\n"
         f"## Стек\n\n{stack}\n\n"
         f"## Функционал\n\n{features}\n\n"
         f"## Установка и запуск\n\n```bash\n{install}\n```\n\n"
         f"## Использование\n\n```bash\n" + "\n".join(p.get("usage", [])) + "\n```\n\n"
-                f"## Changelog\n\n{changelog}\n\nПолный список изменений — в [CHANGELOG.md](./CHANGELOG.md).\n\n"
+        f"## Changelog\n\n{changelog}\n\nПолный список — в [CHANGELOG.md](./CHANGELOG.md).\n\n"
         f"## Лицензия\n\nMIT — см. [LICENSE](./LICENSE). Подробности — в [TESTING.md](./TESTING.md).\n"
     )
 

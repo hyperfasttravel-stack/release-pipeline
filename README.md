@@ -1,3 +1,5 @@
+![Tests](https://github.com/hyperfasttravel-stack/release-pipeline/actions/workflows/tests.yml/badge.svg)
+
 # release-pipeline
 
 CLI-инструмент для упаковки и публикации релизов: проверка файлов, версионирование, pre-commit, GitHub Release.
@@ -36,6 +38,9 @@ release-pipeline ship .
 
 ## Changelog
 
+### [1.1.1] — 2026-12-21
+- docs: badges, CHANGELOG link, all checks
+
 ### [1.1.0] — 2026-12-21
 - tests, CI, README examples
 
@@ -48,6 +53,8 @@ release-pipeline ship .
 ### [1.0.2] — 2026-12-21
 - Первый автоматический релиз
 
+
+Полный список — в [CHANGELOG.md](./CHANGELOG.md).
 
 ## Лицензия
 

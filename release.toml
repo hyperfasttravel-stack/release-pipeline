@@ -20,6 +20,7 @@ checked = [
   "Автоподъём версии по SemVer",
   "Генерация Changelog",
   "pre-commit + gitleaks",
+  "Публикация релиза через gh",
 ]
 
 usage = [
