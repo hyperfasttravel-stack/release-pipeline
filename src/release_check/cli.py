@@ -111,6 +111,7 @@ def render_readme(meta: dict, version: str, changelog: str) -> str:
         f"## Стек\n\n{stack}\n\n"
         f"## Функционал\n\n{features}\n\n"
         f"## Установка и запуск\n\n```bash\n{install}\n```\n\n"
+        f"## Использование\n\n```bash\n" + "\n".join(p.get("usage", [])) + "\n```\n\n"
         f"## Changelog\n\n{changelog}\n\n"
         f"## Лицензия\n\nMIT — см. [LICENSE](./LICENSE). Подробности — в [TESTING.md](./TESTING.md).\n"
     )
@@ -118,7 +119,10 @@ def render_readme(meta: dict, version: str, changelog: str) -> str:
 
 def render_testing(meta: dict, version: str) -> str:
     p = meta.get("project", {})
-    features = "\n".join(f"- [ ] {f}" for f in p.get("features", []))
+    checked = set(p.get("checked", []))
+    features = "\n".join(
+        f"- [{'x' if f in checked else ' '}] {f}" for f in p.get("features", [])
+    )
     return (
         f"# Testing Notes — {p.get('name', 'Проект')}\n\n"
         f"**Версия:** {version}  \n"

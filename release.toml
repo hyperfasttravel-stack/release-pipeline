@@ -14,3 +14,16 @@ install = [
   "pre-commit install",
   "gh auth login",
 ]
+
+checked = [
+  "Проверка обязательных файлов (README, TESTING, LICENSE, .gitignore)",
+  "Автоподъём версии по SemVer",
+  "Генерация Changelog",
+  "pre-commit + gitleaks",
+]
+
+usage = [
+  "release-pipeline check .",
+  "release-pipeline pack . --note \"Что изменилось\"",
+  "release-pipeline ship .",
+]
