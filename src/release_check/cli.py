@@ -112,7 +112,7 @@ def render_readme(meta: dict, version: str, changelog: str) -> str:
         f"## Функционал\n\n{features}\n\n"
         f"## Установка и запуск\n\n```bash\n{install}\n```\n\n"
         f"## Использование\n\n```bash\n" + "\n".join(p.get("usage", [])) + "\n```\n\n"
-        f"## Changelog\n\n{changelog}\n\n"
+                f"## Changelog\n\n{changelog}\n\nПолный список изменений — в [CHANGELOG.md](./CHANGELOG.md).\n\n"
         f"## Лицензия\n\nMIT — см. [LICENSE](./LICENSE). Подробности — в [TESTING.md](./TESTING.md).\n"
     )
 
