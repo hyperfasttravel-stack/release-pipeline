@@ -23,7 +23,7 @@ CLI-инструмент для упаковки и публикации рел�
 ## Установка и запуск
 
 ```bash
-pip install -e .
+pip install -e 
 pre-commit install
 gh auth login
 ```
@@ -31,9 +31,9 @@ gh auth login
 ## Использование
 
 ```bash
-release-pipeline check .
-release-pipeline pack . --note "Что изменилось"
-release-pipeline ship .
+release-pipeline check 
+release-pipeline pack  --note "Что изменилось"
+release-pipeline ship 
 ```
 
 ## Changelog
