@@ -62,7 +62,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install pytest && if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-      - run: pytest -v
+         - run: python -m pytest -v
 """
 
 VERSION_PATTERNS = [
@@ -92,7 +92,8 @@ def auto_discover_meta(root: Path) -> dict:
     description = f"Проект {name}"
     stack = ["Python 3.12+"]
     features = []
-    install = [f"git clone https://github.com{name}.git", f"cd {name}"]
+    repo_url = "/".join(["https:/", "github.com", "hyperfasttravel-stack", f"{name}.git"])
+    install = [f"git clone {repo_url}", f"cd {name}"]
     usage = []
 
     req_file = root / "requirements.txt"
@@ -218,8 +219,15 @@ def render_readme(meta: dict, version: str, changelog: str) -> str:
     features = "\n".join(f"- {f}" for f in p.get("features", []))
     install = "\n".join(p.get("install", []))
     usage = "\n".join(p.get("usage", []))
+    badge_url = "/".join([
+        "https:/",
+        "github.com",
+        "hyperfasttravel-stack",
+        repo_name,
+        "actions/workflows/tests.yml/badge.svg",
+    ])
     return (
-        f"![Tests](https://github.com{repo_name}/actions/workflows/tests.yml/badge.svg)\n\n"
+        f"![Tests]({badge_url})\n\n"
         f"# {repo_name}\n\n"
         f"{p.get('description', '')}\n\n"
         f"## Стек\n\n{stack}\n\n"
