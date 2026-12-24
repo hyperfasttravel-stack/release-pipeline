@@ -231,7 +231,8 @@ def render_readme(meta: dict, version: str, changelog: str) -> str:
     )
 
 
-def render_testing(meta: dict, version: str, today: str) -> str:
+def render_testing(meta: dict, version: str, today: str | None = None) -> str:
+    today = today or date.today().isoformat()
     p = meta.get("project", {})
     checked = set(p.get("checked", []))
     features = "\n".join(
@@ -243,7 +244,6 @@ def render_testing(meta: dict, version: str, today: str) -> str:
         f"**Дата:** {today}\n\n"
         f"## Что проверялось\n\n{features}\n"
     )
-
 
 @app.command()
 def check(root: Path = typer.Option(Path("."), "--root", "-r")):
