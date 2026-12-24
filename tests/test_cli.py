@@ -35,3 +35,14 @@ def test_render_testing_contains_version():
     assert "**Версия:** 1.0.0" in out
     assert "## Что проверялось" in out
     assert "- [ ] Feat" in out
+
+def test_auto_discover_meta(tmp_path):
+    from release_check.cli import auto_discover_meta
+    (tmp_path / "requirements.txt").write_text("pyyaml\npillow\n", encoding="utf-8")
+    (tmp_path / "app.py").write_text('"""Тестовое приложение"""\nif __name__ == "__main__":\n    pass\n', encoding="utf-8")
+    meta = auto_discover_meta(tmp_path)
+    p = meta["project"]
+    assert p["description"] == "Тестовое приложение"
+    assert "pyyaml" in p["stack"]
+    assert "python -m app" in p["usage"]
+
