@@ -66,8 +66,9 @@ jobs:
         run: |
           python -m pip install --upgrade pip pytest
           if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-          if [ -f pyproject.toml ] || [ -f setup.py ]; then pip install --no-deps -e .; fi
       - name: Run tests
+        env:
+          PYTHONPATH: src:.
         run: python -m pytest -v
 """
 
