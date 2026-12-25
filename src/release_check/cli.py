@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tomllib
 import typer
+import time
 
 app = typer.Typer(help="Упаковка и публикация релиза")
 
@@ -61,8 +62,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install pytest && if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-         - run: python -m pytest -v
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip pytest
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+      - name: Run tests
+        run: python -m pytest -v
 """
 
 VERSION_PATTERNS = [
@@ -212,19 +217,35 @@ def write_version(path: Path, old: str, new: str) -> None:
     path.write_text(text, encoding="utf-8")
 
 
-def render_readme(meta: dict, version: str, changelog: str) -> str:
+def render_readme(meta: dict, version: str, changelog: str, root: Path | None = None) -> str:
     p = meta.get("project", {})
     repo_name = p.get("name", "release-pipeline")
     stack = "\n".join(f"- {s}" for s in p.get("stack", []))
     features = "\n".join(f"- {f}" for f in p.get("features", []))
     install = "\n".join(p.get("install", []))
     usage = "\n".join(p.get("usage", []))
+
+    extra_blocks = ""
+    if root:
+        notes_file = root / "NOTES.md"
+        if notes_file.exists():
+            notes_text = notes_file.read_text(encoding="utf-8").strip()
+            if notes_text:
+                extra_blocks += f"\n\n## Полезные команды и заметки\n\n{notes_text}"
+
+        shots_dir = root / "screenshots"
+        if shots_dir.is_dir():
+            imgs = sorted(
+                f for f in shots_dir.iterdir()
+                if f.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp", ".gif")
+            )
+            if imgs:
+                shot_lines = "\n".join(f"![{img.stem}](screenshots/{img.name})" for img in imgs)
+                extra_blocks += f"\n\n## Скриншоты\n\n{shot_lines}"
+
     badge_url = "/".join([
-        "https:/",
-        "github.com",
-        "hyperfasttravel-stack",
-        repo_name,
-        "actions/workflows/tests.yml/badge.svg",
+        "https:/", "github.com", "hyperfasttravel-stack",
+        repo_name, "actions/workflows/tests.yml/badge.svg",
     ])
     return (
         f"![Tests]({badge_url})\n\n"
@@ -233,7 +254,7 @@ def render_readme(meta: dict, version: str, changelog: str) -> str:
         f"## Стек\n\n{stack}\n\n"
         f"## Функционал\n\n{features}\n\n"
         f"## Установка и запуск\n\n```bash\n{install}\n```\n\n"
-        f"## Использование\n\n```bash\n{usage}\n```\n\n"
+        f"## Использование\n\n```bash\n{usage}\n```{extra_blocks}\n\n"
         f"## Changelog\n\n{changelog}\n\nПолный список — в [CHANGELOG.md](./CHANGELOG.md).\n\n"
         f"## Лицензия\n\nMIT — см. [LICENSE](./LICENSE). Подробности — в [TESTING.md](./TESTING.md).\n"
     )
@@ -297,25 +318,28 @@ def pack(
         run([sys.executable, "-m", "pytest", "-v"])
         wf_dir = root / ".github" / "workflows"
         wf_dir.mkdir(parents=True, exist_ok=True)
-        (wf_dir / "tests.yml").write_text(WORKFLOW_YML, encoding="utf-8")
+        (wf_dir / "tests.yml").write_text(WORKFLOW_YML.rstrip() + "\n", encoding="utf-8")
 
     changelog_path = root / "CHANGELOG.md"
     changelog = changelog_path.read_text(encoding="utf-8") if changelog_path.exists() else ""
     if note:
         changelog = f"### [{new}] — {today}\n- {note}\n\n" + changelog
-        changelog_path.write_text(changelog, encoding="utf-8")
+    if changelog:
+        changelog_path.write_text(changelog.rstrip() + "\n", encoding="utf-8")
 
-    (root / "LICENSE").write_text(LICENSE_TEXT, encoding="utf-8")
-    (root / ".gitignore").write_text(GITIGNORE_TEXT, encoding="utf-8")
-    (root / "README.md").write_text(render_readme(meta, new, changelog), encoding="utf-8")
-    (root / "TESTING.md").write_text(render_testing(meta, new, today), encoding="utf-8")
+    (root / "LICENSE").write_text(LICENSE_TEXT.rstrip() + "\n", encoding="utf-8")
+    (root / ".gitignore").write_text(GITIGNORE_TEXT.rstrip() + "\n", encoding="utf-8")
+    (root / "README.md").write_text(render_readme(meta, new, changelog, root=root).rstrip() + "\n", encoding="utf-8")
+    (root / "TESTING.md").write_text(render_testing(meta, new, today).rstrip() + "\n", encoding="utf-8")
 
     typer.secho(f"Версия: {new}", fg=typer.colors.GREEN, bold=True)
     if commit:
         run(["git", "add", "."])
-        run(["git", "commit", "-m", f"chore(release): v{new}"], check=False)
+        res = run(["git", "commit", "-m", f"chore(release): v{new}"], check=False)
+        if res.returncode != 0:
+            run(["git", "add", "."])
+            run(["git", "commit", "-m", f"chore(release): v{new}"], check=False)
     typer.secho("Готово. Теперь: release-pipeline ship", fg=typer.colors.CYAN, bold=True)
-
 
 @app.command()
 def ship(root: Path = typer.Option(Path("."), "--root", "-r")):
@@ -324,11 +348,27 @@ def ship(root: Path = typer.Option(Path("."), "--root", "-r")):
     if not version:
         typer.secho("Версия не найдена. Сначала pack.", fg=typer.colors.RED)
         raise typer.Exit(1)
-    run(["git", "push", "origin", "HEAD"])
+
+    branch_res = subprocess.run(
+        ["git", "rev-parse", "--abbrev-ref", "HEAD"],
+        capture_output=True,
+        text=True,
+    )
+    branch = (branch_res.stdout or "").strip()
+    target_ref = f"HEAD:{branch}" if branch and branch != "HEAD" else "HEAD:main"
+
+    for attempt in range(1, 4):
+        res = run(["git", "push", "origin", target_ref], check=False)
+        if res.returncode == 0:
+            break
+        typer.secho(f"⚠️ Повторная попытка push ({attempt}/3) через 5 сек...", fg=typer.colors.YELLOW)
+        time.sleep(5)
+    else:
+        raise typer.Exit(1)
+
     tag_name = f"v{version}"
     run(["gh", "release", "create", tag_name, "--title", tag_name, "--generate-notes"], check=False)
     typer.secho(f"Опубликовано: {tag_name}", fg=typer.colors.GREEN, bold=True)
-
 
 if __name__ == "__main__":
     app()

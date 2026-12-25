@@ -1,3 +1,6 @@
+### [1.2.0] — 2026-12-25
+- feat: автоподстановка NOTES.md, screenshots/ и автоповтор git push
+
 ### [1.1.1] — 2026-12-21
 - docs: badges, CHANGELOG link, all checks
 

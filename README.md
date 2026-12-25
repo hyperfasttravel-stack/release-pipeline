@@ -23,7 +23,7 @@ CLI-инструмент для упаковки и публикации рел�
 ## Установка и запуск
 
 ```bash
-pip install -e 
+pip install -e .
 pre-commit install
 gh auth login
 ```
@@ -31,12 +31,27 @@ gh auth login
 ## Использование
 
 ```bash
-release-pipeline check 
-release-pipeline pack  --note "Что изменилось"
-release-pipeline ship 
+release-pipeline check .
+release-pipeline pack . --note "Что изменилось"
+release-pipeline ship .
 ```
 
+## Полезные команды и заметки
+
+### Быстрые команды
+- Новый релиз с поднятием патч-версии (`1.0.0` → `1.0.1`):
+  ```bash
+  python -m release_check.cli pack --bump patch --note "Описание изменений"
+  python -m release_check.cli ship
+
+• Если добавили новые модули и нужно пересобрать release.toml заново:
+удалите release.toml перед запуском pack.
+• Если в корне проекта создать файл NOTES.md или папку screenshots/, их содержимое автоматически добавится в README.md.
+
 ## Changelog
+
+### [1.2.0] — 2026-12-25
+- feat: автоподстановка NOTES.md, screenshots/ и автоповтор git push
 
 ### [1.1.1] — 2026-12-21
 - docs: badges, CHANGELOG link, all checks
