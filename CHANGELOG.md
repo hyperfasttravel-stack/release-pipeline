@@ -1,10 +1,3 @@
-## [1.3.0] — 2026-12-26
-
-### Added
-- AI-слой: кнопка «📋 Скопировать для ИИ» (профиль + сжатая вакансия + JSON-схема).
-- `clean_vacancy_for_ai()` и `POST /api/clean-vacancy` — сжатие вакансии без «воды».
-- Поле «Мой профиль» в UI, сохранение в `localStorage` (`hh_profile_v1`).
-- Тесты `test_hh_ai.py` на сжатие вакансии и профиля (5 passed).
 
 ### Removed
 - Мёртвые интеграции: DeepSeek, GigaChat OAuth, Cloud.ru.
